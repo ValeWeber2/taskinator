@@ -14,7 +14,5 @@ pub fn run() -> Result<(), CliRuntimeError> {
 
     cli.run_command()?;
 
-    println!("Hello, world!");
-
     Ok(())
 }
