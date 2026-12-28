@@ -1,6 +1,6 @@
 use std::{fs, io, path::PathBuf};
 
-use crate::core::task::{Task, TaskId};
+use crate::{core::task::Task, format::markdown::parse_task};
 
 const DEFAULT_TASK_DIR: &str = "tasks";
 
@@ -22,16 +22,18 @@ impl TaskRepository {
     }
 
     pub fn list(&self) -> Result<Vec<Task>, RepositoryError> {
-        let paths = self.get_task_paths()?;
-        let tasks_files: Vec<(PathBuf, io::Result<String>)> = paths
+        let paths: Vec<PathBuf> = self.get_task_paths()?;
+        let tasks_files: Vec<(PathBuf, String)> = paths
             .iter()
-            .map(|path| (path.clone(), fs::read_to_string(path)))
+            .filter_map(|path| {
+                let content = fs::read_to_string(path).ok()?;
+                Some((path.clone(), content))
+            })
             .collect();
-        let tasks: Vec<Task> = tasks_files.into_iter().filter_map(|(path, content)| Some(Task::new(
-            TaskId(123),
-            path,
-            content.ok()?,
-        ))).collect();
+        let tasks: Vec<Task> = tasks_files
+            .into_iter()
+            .filter_map(|(path, content)| parse_task(&content, path).ok())
+            .collect();
         Ok(tasks)
     }
     fn get_task_paths(&self) -> std::io::Result<Vec<PathBuf>> {

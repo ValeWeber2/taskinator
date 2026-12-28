@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-#[derive(Default)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize)]
 pub struct TaskId(pub u64);
 
 impl std::fmt::Display for TaskId {
@@ -10,22 +12,33 @@ impl std::fmt::Display for TaskId {
 }
 
 pub struct Task {
-    pub id: TaskId,
+    pub metadata: TaskMetadata,
     pub path: PathBuf,
-    // pub status: TaskStatus,
-    // pub priority: TaskPriority,
-    // pub tags: Vec<String>,
-    // pub reference: PathBuf,
     pub description: String,
 }
 
 impl Task {
-    pub fn new(id: TaskId, path: PathBuf, description: String) -> Self {
+    pub fn new(metadata: TaskMetadata, path: PathBuf, description: String) -> Self {
         Self {
-            id,
+            metadata,
             path,
             description,
         }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct TaskMetadata {
+    pub id: TaskId,
+    // pub status: TaskStatus,
+    // pub priority: TaskPriority,
+    // pub tags: Vec<String>,
+    // pub reference: PathBuf,
+}
+
+impl TaskMetadata {
+    pub fn new(id: TaskId) -> Self {
+        Self { id }
     }
 }
 

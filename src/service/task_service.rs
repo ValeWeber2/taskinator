@@ -17,7 +17,7 @@ impl TaskService {
         let tasks = self.repository.list()?;
 
         for task in tasks {
-            println!("[{}] {}: {}", task.id, task.path.to_string_lossy(), task.description);
+            println!("[{}] {}: {}", task.metadata.id, task.path.to_string_lossy(), task.description);
         }
 
         Ok(())
