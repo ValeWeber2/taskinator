@@ -1,10 +1,10 @@
 use std::{fs, io, path::PathBuf};
 
-use crate::{core::task::Task, format::markdown::parse_task};
+use crate::{core::task::{Task, TaskId}, format::markdown::{parse_task, serialize_task}};
 
 const DEFAULT_TASK_DIR: &str = "tasks";
 
-type RepositoryError = std::io::Error;
+type RepositoryError = Box<dyn std::error::Error>;
 
 pub struct TaskRepository {
     task_directory: PathBuf,
@@ -19,6 +19,12 @@ impl Default for TaskRepository {
 impl TaskRepository {
     pub fn new(task_directory: PathBuf) -> Self {
         Self { task_directory }
+    }
+
+    pub fn task_path_from_id(&self, id: TaskId) -> PathBuf {
+        let mut path = self.task_directory.clone();
+        path.push(format!("Task{:0>2}.md", id.0));
+        path
     }
 
     pub fn list(&self) -> Result<Vec<Task>, RepositoryError> {
@@ -41,8 +47,13 @@ impl TaskRepository {
             .map(|result| result.map(|entry| entry.path()))
             .collect::<Result<Vec<_>, io::Error>>()
     }
+    pub fn save(&self, task: &Task) -> Result<(), RepositoryError> {
+        let serialized = serialize_task(task)?;
+
+        fs::write(task.path.clone(), serialized)?;
+        Ok(())
+    }
     // pub fn load(&self, id: u64) -> Result<Task, RepositoryError>;
-    // pub fn save(&self, task: &Task) -> Result<(), RepositoryError>;
     // pub fn remove(&self, id: u64) -> Result<(), RepositoryError>;
 }
 

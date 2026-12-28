@@ -1,11 +1,16 @@
+use thiserror::Error;
+
 use std::path::PathBuf;
 
 use crate::core::task::{Task, TaskMetadata};
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum ParseError {
+    #[error("Invalid frontmatter")]
     Frontmatter,
+    #[error("Could not deserialize")]
     Deserialization,
+    #[error("Could not serialize")]
     Serialization,
 }
 
@@ -24,7 +29,7 @@ pub fn parse_task(text: &str, path: PathBuf) -> Result<Task, ParseError> {
 pub fn serialize_task(task: &Task) -> Result<String, ParseError> {
     let frontmatter = serde_yaml::to_string(&task.metadata).map_err(|_| ParseError::Serialization)?;
 
-    let markdown = format!("---\n{}\n---\n{}", frontmatter, task.description);
+    let markdown = format!("---\n{}---\n{}", frontmatter, task.description);
 
     Ok(markdown)
 }

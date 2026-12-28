@@ -22,6 +22,10 @@ pub struct Cli {
 pub enum Command {
     /// List all tasks
     List,
+    Add {
+        #[arg(short, long)]
+        title: String,
+    }
 }
 
 impl Cli {
@@ -35,6 +39,7 @@ impl Cli {
     pub fn run_subcommand(&self, task_service: TaskService) -> Result<(), CliError> {
         match self.command {
             Command::List => task_service.list()?,
+            Command::Add { ref title } => task_service.add(title.clone())?,
         }
 
         Ok(())
