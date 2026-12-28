@@ -1,6 +1,9 @@
 use clap::{Parser, Subcommand};
 
-use crate::{service::task_service::TaskService, storage::task_repository::TaskRepository};
+use crate::{
+    core::task_id::TaskId, service::task_service::TaskService,
+    storage::task_repository::TaskRepository,
+};
 
 type CliError = Box<dyn std::error::Error>;
 
@@ -11,7 +14,7 @@ pub fn cli_args() -> Cli {
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
 pub struct Cli {
-    #[arg(short, long)]
+    #[arg(short, long, default_value_t = true)]
     pub debug: bool,
 
     #[command(subcommand)]
@@ -23,9 +26,11 @@ pub enum Command {
     /// List all tasks
     List,
     Add {
-        #[arg(short, long)]
         title: String,
-    }
+    },
+    Show {
+        id: TaskId,
+    },
 }
 
 impl Cli {
@@ -40,6 +45,7 @@ impl Cli {
         match self.command {
             Command::List => task_service.list()?,
             Command::Add { ref title } => task_service.add(title.clone())?,
+            Command::Show { id } => task_service.show(id)?,
         }
 
         Ok(())

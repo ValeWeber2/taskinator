@@ -1,10 +1,15 @@
 use std::{fs, io, path::PathBuf};
 
-use crate::{core::{task::Task, task_metadata::TaskId}, format::markdown::{parse_task, serialize_task}};
+use crate::{
+    core::{task::Task, task_id::TaskId},
+    format::markdown::{parse_task, serialize_task},
+};
 
 const DEFAULT_TASK_DIR: &str = "tasks";
+const DEFAULT_TASK_FILENAME: &str = "Task";
+const DEFAULT_TASK_FILE_ENDING: &str = ".md";
 
-type RepositoryError = Box<dyn std::error::Error>;
+pub type RepositoryError = Box<dyn std::error::Error>;
 
 pub struct TaskRepository {
     task_directory: PathBuf,
@@ -12,7 +17,9 @@ pub struct TaskRepository {
 
 impl Default for TaskRepository {
     fn default() -> Self {
-        Self { task_directory: PathBuf::from(DEFAULT_TASK_DIR) }
+        Self {
+            task_directory: PathBuf::from(DEFAULT_TASK_DIR),
+        }
     }
 }
 
@@ -23,7 +30,10 @@ impl TaskRepository {
 
     pub fn task_path_from_id(&self, id: TaskId) -> PathBuf {
         let mut path = self.task_directory.clone();
-        path.push(format!("Task{:0>2}.md", id.0));
+        path.push(format!(
+            "{DEFAULT_TASK_FILENAME}{:0>2}{DEFAULT_TASK_FILE_ENDING}",
+            id.0
+        ));
         path
     }
 
@@ -57,4 +67,3 @@ impl TaskRepository {
     // pub fn load(&self, id: u64) -> Result<Task, RepositoryError>;
     // pub fn remove(&self, id: u64) -> Result<(), RepositoryError>;
 }
-

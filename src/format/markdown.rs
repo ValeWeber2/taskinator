@@ -19,15 +19,12 @@ pub fn parse_task(text: &str, path: PathBuf) -> Result<Task, ParseError> {
 
     let metadata = parse_frontmatter(frontmatter)?;
 
-    Ok(Task::new(
-        metadata,
-        path,
-        body.trim().to_string(),
-    ))
+    Ok(Task::new(metadata, path, body.trim().to_string()))
 }
 
 pub fn serialize_task(task: &Task) -> Result<String, ParseError> {
-    let frontmatter = serde_yaml::to_string(&task.metadata).map_err(|_| ParseError::Serialization)?;
+    let frontmatter =
+        serde_yaml::to_string(&task.metadata).map_err(|_| ParseError::Serialization)?;
 
     let markdown = format!("---\n{}---\n{}", frontmatter, task.body);
 
@@ -49,7 +46,13 @@ fn parse_frontmatter(frontmatter: &str) -> Result<TaskMetadata, ParseError> {
 mod test {
     use std::path::PathBuf;
 
-use crate::{core::{task::Task, task_metadata::{TaskId, TaskMetadata}}, format::markdown::{parse_task, serialize_task}};
+    use crate::{
+        core::{
+            task::Task,
+            task_metadata::{TaskId, TaskMetadata},
+        },
+        format::markdown::{parse_task, serialize_task},
+    };
 
     #[test]
     fn markdown() {

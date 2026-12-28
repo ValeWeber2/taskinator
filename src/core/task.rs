@@ -23,7 +23,11 @@ impl Ord for Task {
 
 impl Task {
     pub fn new(metadata: TaskMetadata, path: PathBuf, body: String) -> Self {
-        Self { metadata, path, body }
+        Self {
+            metadata,
+            path,
+            body,
+        }
     }
     pub fn generate_new(metadata: TaskMetadata, path: PathBuf) -> Self {
         let body = Self::body_from_title(&metadata.title);
@@ -39,4 +43,3 @@ impl Task {
         format!("# {}\n", title)
     }
 }
-

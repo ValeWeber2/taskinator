@@ -1,4 +1,11 @@
-use crate::{core::{task::Task, task_metadata::{TaskId, TaskMetadata, TaskPriority}}, storage::task_repository::TaskRepository};
+use crate::{
+    core::{
+        task::Task,
+        task_id::TaskId,
+        task_metadata::{TaskMetadata, TaskPriority},
+    },
+    storage::task_repository::TaskRepository,
+};
 
 pub struct TaskService {
     repository: TaskRepository,
@@ -31,6 +38,31 @@ impl TaskService {
 
         self.repository.save(&task)
     }
+    pub fn show(&self, id: TaskId) -> Result<(), ServiceError> {
+        let tasks = self.repository.list()?;
+        let task = tasks
+            .iter()
+            .find(|task| task.metadata.id == id)
+            .ok_or(String::from("Task not found."))?;
+
+        print_task(task);
+
+        Ok(())
+    }
+}
+
+fn print_task(task: &Task) {
+    println!(
+        "{BOLD}Task:      {YELLOW}{} - {}{RESET}",
+        task.metadata.id, task.metadata.title
+    );
+    println!("{:-<50}", "-");
+    println!("Priority:  {}", task.metadata.priority);
+    println!("Status:    {}", task.metadata.status);
+    println!("Task Id:   {}", task.metadata.id);
+    println!("Path:      {}", task.path.to_string_lossy());
+    println!("{:-<50}", "-");
+    println!("{}", task.body);
 }
 
 fn print_tasks(tasks: &[Task]) {
@@ -39,7 +71,6 @@ fn print_tasks(tasks: &[Task]) {
     const WIDTH_STATUS: usize = 6; // 'closed'
     const MAX_WIDTH_TITLE: usize = 50;
 
-    println!();
     println!(
         "{BOLD}{:>WIDTH_ID$}  {:^WIDTH_PRIORITY$}  {:<WIDTH_STATUS$}  Title{RESET}",
         "ID", "Priority", "Status"
@@ -73,4 +104,3 @@ const RESET: &str = "\x1b[0m";
 const ITALIC: &str = "\x1b[3m";
 const BOLD: &str = "\x1b[1m";
 const YELLOW: &str = "\x1b[33m";
-const GRAY: &str = "\x1b[90m";

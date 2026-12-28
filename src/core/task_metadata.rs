@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::core::task_id::TaskId;
+
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskMetadata {
     pub id: TaskId,
@@ -10,18 +12,14 @@ pub struct TaskMetadata {
     // pub reference: PathBuf,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TaskId(pub u64);
-
-impl std::fmt::Display for TaskId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
 impl TaskMetadata {
     pub fn new(id: TaskId, title: String) -> Self {
-        Self { id, title, status: TaskStatus::Open, priority: TaskPriority::Medium }
+        Self {
+            id,
+            title,
+            status: TaskStatus::Open,
+            priority: TaskPriority::Medium,
+        }
     }
 }
 
@@ -45,4 +43,14 @@ pub enum TaskPriority {
     Low,
     Medium,
     High,
+}
+
+impl std::fmt::Display for TaskPriority {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TaskPriority::Low => write!(f, "Low"),
+            TaskPriority::Medium => write!(f, "Medium"),
+            TaskPriority::High => write!(f, "High"),
+        }
+    }
 }

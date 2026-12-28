@@ -9,7 +9,7 @@ pub fn run() -> Result<(), CliRuntimeError> {
     let cli: Cli = cli_args();
 
     if cli.debug {
-        println!("Running {:?}", cli);
+        println!("Running {:?}\n", cli);
     }
 
     cli.run_command()?;
