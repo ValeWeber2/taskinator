@@ -21,14 +21,25 @@ type ServiceError = Box<dyn std::error::Error>;
 
 impl TaskService {
     pub fn list(&self) -> Result<(), ServiceError> {
-        let tasks = self.repository.list()?;
+        let tasks = self.repository.load_all()?;
 
-        print_tasks(&tasks);
+        println!("Printing {} tasks...", tasks.len());
+        print_tasks(tasks.clone());
 
         Ok(())
     }
+
+    pub fn show(&self, id: TaskId) -> Result<(), ServiceError> {
+        let task = self.repository.load(id)?;
+
+        println!("Printing task with id {}...", id);
+        print_task(&task);
+
+        Ok(())
+    }
+
     pub fn add(&self, title: String) -> Result<(), ServiceError> {
-        let tasks = self.repository.list()?;
+        let tasks = self.repository.load_all()?;
 
         let task_id = TaskId(tasks.len() as u64);
         let path = self.repository.task_path_from_id(task_id);
@@ -36,16 +47,20 @@ impl TaskService {
         let metadata = TaskMetadata::new(task_id, title);
         let task = Task::generate_new(metadata, path);
 
-        self.repository.save(&task)
-    }
-    pub fn show(&self, id: TaskId) -> Result<(), ServiceError> {
-        let tasks = self.repository.list()?;
-        let task = tasks
-            .iter()
-            .find(|task| task.metadata.id == id)
-            .ok_or(String::from("Task not found."))?;
+        let result = self.repository.save(&task);
+        if result.is_ok() {
+            println!(
+                "Successfully added task \"{}\" (id: {})",
+                task.metadata.title, task_id,
+            );
+        }
 
-        print_task(task);
+        result
+    }
+
+    pub fn remove(&self, id: TaskId) -> Result<(), ServiceError> {
+        let task = self.repository.remove(id)?;
+        println!("Successfully removed task \"{}\"", task.metadata.title);
 
         Ok(())
     }
@@ -65,7 +80,7 @@ fn print_task(task: &Task) {
     println!("{}", task.body);
 }
 
-fn print_tasks(tasks: &[Task]) {
+fn print_tasks(mut tasks: Vec<Task>) {
     const WIDTH_ID: usize = 3; // 3-digit ids
     const WIDTH_PRIORITY: usize = 8; // 'priority'
     const WIDTH_STATUS: usize = 6; // 'closed'
@@ -79,6 +94,8 @@ fn print_tasks(tasks: &[Task]) {
         "{:-^WIDTH_ID$}--{:-^WIDTH_PRIORITY$}--{:-<WIDTH_STATUS$}-------{:-^MAX_WIDTH_TITLE$}",
         "--", "--------", "------", "-"
     );
+
+    tasks.sort();
 
     for task in tasks {
         let priority_color = match task.metadata.priority {

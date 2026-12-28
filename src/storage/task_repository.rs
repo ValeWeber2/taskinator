@@ -37,33 +37,45 @@ impl TaskRepository {
         path
     }
 
-    pub fn list(&self) -> Result<Vec<Task>, RepositoryError> {
-        let paths: Vec<PathBuf> = self.get_task_paths()?;
-        let tasks_files: Vec<(PathBuf, String)> = paths
+    pub fn load(&self, id: TaskId) -> Result<Task, RepositoryError> {
+        let path = self.task_path_from_id(id);
+        self.load_by_path(&path)
+    }
+
+    fn load_by_path(&self, path: &PathBuf) -> Result<Task, RepositoryError> {
+        let content = fs::read_to_string(path)?;
+        let task = parse_task(&content, path.clone())?;
+
+        Ok(task)
+    }
+
+    pub fn load_all(&self) -> Result<Vec<Task>, RepositoryError> {
+        let paths: Vec<PathBuf> = self.list()?;
+        let tasks: Vec<Task> = paths
             .iter()
-            .filter_map(|path| {
-                let content = fs::read_to_string(path).ok()?;
-                Some((path.clone(), content))
-            })
+            .filter_map(|path| self.load_by_path(path).ok())
             .collect();
-        let mut tasks: Vec<Task> = tasks_files
-            .into_iter()
-            .filter_map(|(path, content)| parse_task(&content, path).ok())
-            .collect();
-        tasks.sort();
+
         Ok(tasks)
     }
-    fn get_task_paths(&self) -> std::io::Result<Vec<PathBuf>> {
+
+    fn list(&self) -> std::io::Result<Vec<PathBuf>> {
         fs::read_dir(&self.task_directory)?
             .map(|result| result.map(|entry| entry.path()))
             .collect::<Result<Vec<_>, io::Error>>()
     }
+
     pub fn save(&self, task: &Task) -> Result<(), RepositoryError> {
         let serialized = serialize_task(task)?;
 
         fs::write(task.path.clone(), serialized)?;
         Ok(())
     }
-    // pub fn load(&self, id: u64) -> Result<Task, RepositoryError>;
-    // pub fn remove(&self, id: u64) -> Result<(), RepositoryError>;
+
+    pub fn remove(&self, id: TaskId) -> Result<Task, RepositoryError> {
+        let task = self.load(id)?;
+
+        fs::remove_file(task.path.clone())?;
+        Ok(task)
+    }
 }

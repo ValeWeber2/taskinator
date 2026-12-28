@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::core::task_id::TaskId;
 
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TaskMetadata {
     pub id: TaskId,
     pub title: String,

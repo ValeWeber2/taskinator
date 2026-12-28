@@ -28,6 +28,9 @@ pub enum Command {
     Add {
         title: String,
     },
+    Remove {
+        id: TaskId,
+    },
     Show {
         id: TaskId,
     },
@@ -45,6 +48,7 @@ impl Cli {
         match self.command {
             Command::List => task_service.list()?,
             Command::Add { ref title } => task_service.add(title.clone())?,
+            Command::Remove { id } => task_service.remove(id)?,
             Command::Show { id } => task_service.show(id)?,
         }
 

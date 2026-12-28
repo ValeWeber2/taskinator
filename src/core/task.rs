@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::core::task_metadata::TaskMetadata;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Task {
     pub metadata: TaskMetadata,
     pub path: PathBuf,
