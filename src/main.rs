@@ -1,18 +1,6 @@
-use crate::arguments::cli;
-
-pub mod arguments;
-pub mod services;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let cli = cli();
-
-    if cli.debug {
-        println!("Running {:?}", cli);
+fn main() {
+    if let Err(error) = taskinator::cli::cli_main::run() {
+        eprintln!("Error: {}", error);
+        std::process::exit(1);
     }
-
-    cli.run_subcommand()?;
-
-    println!("Hello, world!");
-
-    Ok(())
 }

@@ -1,0 +1,42 @@
+use clap::{Parser, Subcommand};
+
+use crate::{service::task_service::TaskService, storage::task_repository::TaskRepository};
+
+type CliError = Box<dyn std::error::Error>;
+
+pub fn cli_args() -> Cli {
+    Cli::parse()
+}
+
+#[derive(Debug, Parser)]
+#[command(version, about, long_about = None)]
+pub struct Cli {
+    #[arg(short, long)]
+    pub debug: bool,
+
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// List all tasks
+    List,
+}
+
+impl Cli {
+    pub fn run_command(&self) -> Result<(), CliError> {
+        let task_service = TaskService::new(TaskRepository::default());
+
+        self.run_subcommand(task_service)?;
+
+        Ok(())
+    }
+    pub fn run_subcommand(&self, task_service: TaskService) -> Result<(), CliError> {
+        match self.command {
+            Command::List => task_service.list()?,
+        }
+
+        Ok(())
+    }
+}
