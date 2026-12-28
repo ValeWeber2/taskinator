@@ -2,9 +2,11 @@ use std::path::PathBuf;
 
 use crate::core::task::{Task, TaskMetadata};
 
+#[derive(Debug)]
 pub enum ParseError {
     Frontmatter,
-    SerdeError,
+    Deserialization,
+    Serialization,
 }
 
 pub fn parse_task(text: &str, path: PathBuf) -> Result<Task, ParseError> {
@@ -15,8 +17,16 @@ pub fn parse_task(text: &str, path: PathBuf) -> Result<Task, ParseError> {
     Ok(Task::new(
         metadata,
         path,
-        body.to_string(),
+        body.trim().to_string(),
     ))
+}
+
+pub fn serialize_task(task: &Task) -> Result<String, ParseError> {
+    let frontmatter = serde_yaml::to_string(&task.metadata).map_err(|_| ParseError::Serialization)?;
+
+    let markdown = format!("---\n{}\n---\n{}", frontmatter, task.description);
+
+    Ok(markdown)
 }
 
 fn separate_yaml_from_markdown(text: &str) -> Option<(&str, &str)> {
@@ -27,5 +37,30 @@ fn separate_yaml_from_markdown(text: &str) -> Option<(&str, &str)> {
 }
 
 fn parse_frontmatter(frontmatter: &str) -> Result<TaskMetadata, ParseError> {
-    serde_yaml::from_str(frontmatter).map_err(|_| ParseError::SerdeError)
+    serde_yaml::from_str(frontmatter).map_err(|_| ParseError::Deserialization)
+}
+
+#[cfg(test)]
+mod test {
+    use std::path::PathBuf;
+
+use crate::{core::task::{Task, TaskId, TaskMetadata}, format::markdown::{parse_task, serialize_task}};
+
+    #[test]
+    fn markdown() {
+        let path = PathBuf::from("tasks/Task123.md");
+        let metadata = TaskMetadata {
+            id: TaskId(123),
+        };
+        let task = Task {
+            metadata,
+            path: path.clone(),
+            description: String::from("# Fix Bugs\n Bugs have been reported. They need to be fixed"),
+        };
+
+        let serialized: String = serialize_task(&task).unwrap();
+        let parsed: Task = parse_task(&serialized, path).unwrap();
+
+        assert_eq!(task, parsed);
+    }
 }

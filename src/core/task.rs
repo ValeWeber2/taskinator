@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct TaskId(pub u64);
 
 impl std::fmt::Display for TaskId {
@@ -11,6 +11,7 @@ impl std::fmt::Display for TaskId {
     }
 }
 
+#[derive(Debug, PartialEq)]
 pub struct Task {
     pub metadata: TaskMetadata,
     pub path: PathBuf,
@@ -27,7 +28,7 @@ impl Task {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct TaskMetadata {
     pub id: TaskId,
     // pub status: TaskStatus,
