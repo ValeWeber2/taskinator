@@ -1,10 +1,7 @@
 use crate::{
     core::{
-        task::Task,
-        task_id::TaskId,
-        task_metadata::{TaskMetadata, TaskPriority},
-    },
-    storage::task_repository::TaskRepository,
+        task::Task, task_id::TaskId, task_metadata::{TaskMetadata, TaskPriority, TaskStatus},
+    }, storage::task_repository::TaskRepository,
 };
 
 pub struct TaskService {
@@ -61,6 +58,28 @@ impl TaskService {
     pub fn remove(&self, id: TaskId) -> Result<(), ServiceError> {
         let task = self.repository.remove(id)?;
         println!("Successfully removed task \"{}\"", task.metadata.title);
+
+        Ok(())
+    }
+
+    pub fn close(&self, id: TaskId) -> Result<(), ServiceError> {
+        let mut task = self.repository.load(id)?;
+
+        match task.metadata.status {
+            TaskStatus::Open => {
+                task.metadata.status = TaskStatus::Closed;
+                let result = self.repository.save(&task);
+                if result.is_ok() {
+                    println!(
+                        "Successfully modified task \"{}\" (id: {}) >>> Closed",
+                        task.metadata.title, id,
+                    );
+                }
+            }
+            TaskStatus::Closed => {
+                println!("Task already closed");
+            }
+        }
 
         Ok(())
     }

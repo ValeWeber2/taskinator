@@ -34,6 +34,9 @@ pub enum Command {
     Show {
         id: TaskId,
     },
+    Close {
+        id: TaskId,
+    }
 }
 
 impl Cli {
@@ -47,9 +50,10 @@ impl Cli {
     pub fn run_subcommand(&self, task_service: TaskService) -> Result<(), CliError> {
         match self.command {
             Command::List => task_service.list()?,
+            Command::Show { id } => task_service.show(id)?,
             Command::Add { ref title } => task_service.add(title.clone())?,
             Command::Remove { id } => task_service.remove(id)?,
-            Command::Show { id } => task_service.show(id)?,
+            Command::Close { id } => task_service.close(id)?,
         }
 
         Ok(())
