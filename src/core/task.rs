@@ -1,55 +1,42 @@
 use std::path::PathBuf;
 
-use serde::{Deserialize, Serialize};
+use crate::core::task_metadata::TaskMetadata;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct TaskId(pub u64);
-
-impl std::fmt::Display for TaskId {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Task {
     pub metadata: TaskMetadata,
     pub path: PathBuf,
-    pub description: String,
+    pub body: String,
+}
+
+impl PartialOrd for Task {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Task {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.metadata.id.0.cmp(&other.metadata.id.0)
+    }
 }
 
 impl Task {
-    pub fn new(metadata: TaskMetadata, path: PathBuf, description: String) -> Self {
+    pub fn new(metadata: TaskMetadata, path: PathBuf, body: String) -> Self {
+        Self { metadata, path, body }
+    }
+    pub fn generate_new(metadata: TaskMetadata, path: PathBuf) -> Self {
+        let body = Self::body_from_title(&metadata.title);
+
         Self {
             metadata,
             path,
-            description,
+            body,
         }
     }
-}
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct TaskMetadata {
-    pub id: TaskId,
-    // pub status: TaskStatus,
-    // pub priority: TaskPriority,
-    // pub tags: Vec<String>,
-    // pub reference: PathBuf,
-}
-
-impl TaskMetadata {
-    pub fn new(id: TaskId) -> Self {
-        Self { id }
+    fn body_from_title(title: &str) -> String {
+        format!("# {}\n", title)
     }
 }
 
-pub enum TaskStatus {
-    Open,
-    Closed,
-}
-
-pub enum TaskPriority {
-    Low,
-    Medium,
-    High,
-}

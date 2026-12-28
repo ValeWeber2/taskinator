@@ -2,7 +2,7 @@ use thiserror::Error;
 
 use std::path::PathBuf;
 
-use crate::core::task::{Task, TaskMetadata};
+use crate::core::{task::Task, task_metadata::TaskMetadata};
 
 #[derive(Debug, Error)]
 pub enum ParseError {
@@ -29,7 +29,7 @@ pub fn parse_task(text: &str, path: PathBuf) -> Result<Task, ParseError> {
 pub fn serialize_task(task: &Task) -> Result<String, ParseError> {
     let frontmatter = serde_yaml::to_string(&task.metadata).map_err(|_| ParseError::Serialization)?;
 
-    let markdown = format!("---\n{}---\n{}", frontmatter, task.description);
+    let markdown = format!("---\n{}---\n{}", frontmatter, task.body);
 
     Ok(markdown)
 }
@@ -49,18 +49,19 @@ fn parse_frontmatter(frontmatter: &str) -> Result<TaskMetadata, ParseError> {
 mod test {
     use std::path::PathBuf;
 
-use crate::{core::task::{Task, TaskId, TaskMetadata}, format::markdown::{parse_task, serialize_task}};
+use crate::{core::{task::Task, task_metadata::{TaskId, TaskMetadata}}, format::markdown::{parse_task, serialize_task}};
 
     #[test]
     fn markdown() {
         let path = PathBuf::from("tasks/Task123.md");
         let metadata = TaskMetadata {
             id: TaskId(123),
+            title: String::from("Fix Bugs"),
         };
         let task = Task {
             metadata,
             path: path.clone(),
-            description: String::from("# Fix Bugs\n Bugs have been reported. They need to be fixed"),
+            body: String::from("# Fix Bugs\n Bugs have been reported. They need to be fixed"),
         };
 
         let serialized: String = serialize_task(&task).unwrap();

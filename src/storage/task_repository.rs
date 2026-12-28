@@ -1,6 +1,6 @@
 use std::{fs, io, path::PathBuf};
 
-use crate::{core::task::{Task, TaskId}, format::markdown::{parse_task, serialize_task}};
+use crate::{core::{task::Task, task_metadata::TaskId}, format::markdown::{parse_task, serialize_task}};
 
 const DEFAULT_TASK_DIR: &str = "tasks";
 
@@ -36,10 +36,11 @@ impl TaskRepository {
                 Some((path.clone(), content))
             })
             .collect();
-        let tasks: Vec<Task> = tasks_files
+        let mut tasks: Vec<Task> = tasks_files
             .into_iter()
             .filter_map(|(path, content)| parse_task(&content, path).ok())
             .collect();
+        tasks.sort();
         Ok(tasks)
     }
     fn get_task_paths(&self) -> std::io::Result<Vec<PathBuf>> {

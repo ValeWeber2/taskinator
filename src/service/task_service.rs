@@ -1,4 +1,4 @@
-use crate::{core::task::{Task, TaskId, TaskMetadata}, storage::task_repository::TaskRepository};
+use crate::{core::{task::Task, task_metadata::{TaskId, TaskMetadata}}, storage::task_repository::TaskRepository};
 
 pub struct TaskService {
     repository: TaskRepository,
@@ -17,7 +17,12 @@ impl TaskService {
         let tasks = self.repository.list()?;
 
         for task in tasks {
-            println!("[{}] {}: {}", task.metadata.id, task.path.to_string_lossy(), task.description);
+            println!(
+                "[{}] {}: {}",
+                task.metadata.id,
+                task.path.to_string_lossy(),
+                task.metadata.title,
+            );
         }
 
         Ok(())
@@ -28,12 +33,8 @@ impl TaskService {
         let task_id = TaskId(tasks.len() as u64);
         let path = self.repository.task_path_from_id(task_id);
 
-        let metadata = TaskMetadata::new(task_id);
-        let task = Task::new(
-            metadata,
-            path,
-            title,
-        );
+        let metadata = TaskMetadata::new(task_id, title);
+        let task = Task::generate_new(metadata, path);
 
         self.repository.save(&task)
     }
