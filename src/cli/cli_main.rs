@@ -1,6 +1,6 @@
-use crate::cli::args::{Cli, cli_args};
+use crate::cli::args::{Cli, CliError, cli_args};
 
-type CliRuntimeError = Box<dyn std::error::Error>;
+type CliRuntimeError = CliError;
 
 /// Parse Arguments
 /// Execute Command

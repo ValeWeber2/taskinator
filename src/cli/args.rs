@@ -1,11 +1,17 @@
 use clap::{Parser, Subcommand};
+use thiserror::Error;
 
 use crate::{
-    core::task_id::TaskId, service::task_service::TaskService,
+    core::task_id::TaskId,
+    service::task_service::{ServiceError, TaskService},
     storage::task_repository::TaskRepository,
 };
 
-type CliError = Box<dyn std::error::Error>;
+#[derive(Debug, Error)]
+pub enum CliError {
+    #[error("Service Error: {0}")]
+    ServiceError(ServiceError),
+}
 
 pub fn cli_args() -> Cli {
     Cli::parse()
@@ -52,16 +58,16 @@ impl Cli {
         Ok(())
     }
     pub fn run_subcommand(&self, task_service: TaskService) -> Result<(), CliError> {
-        match self.command {
-            Command::Init => task_service.init()?,
-            Command::List => task_service.list()?,
-            Command::Show { id } => task_service.show(id)?,
-            Command::Add { ref title } => task_service.add(title.clone())?,
-            Command::Remove { id } => task_service.remove(id)?,
-            Command::Close { id } => task_service.close(id)?,
-            Command::Edit { id } => task_service.edit(id)?,
-        }
+        let result = match self.command {
+            Command::Init => task_service.init(),
+            Command::List => task_service.list(),
+            Command::Show { id } => task_service.show(id),
+            Command::Add { ref title } => task_service.add(title.clone()),
+            Command::Remove { id } => task_service.remove(id),
+            Command::Close { id } => task_service.close(id),
+            Command::Edit { id } => task_service.edit(id),
+        };
 
-        Ok(())
+        result.map_err(CliError::ServiceError)
     }
 }

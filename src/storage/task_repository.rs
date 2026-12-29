@@ -1,15 +1,27 @@
 use std::{fs, io, path::PathBuf};
 
+use thiserror::Error;
+
 use crate::{
     core::{task::Task, task_id::TaskId},
-    format::markdown::{parse_task, serialize_task},
+    format::markdown::{ParseError, parse_task, serialize_task},
 };
 
 const DEFAULT_TASK_DIR: &str = ".tasks";
 const DEFAULT_TASK_FILENAME: &str = "Task";
 const DEFAULT_TASK_FILE_ENDING: &str = ".md";
 
-pub type RepositoryError = Box<dyn std::error::Error>;
+#[derive(Debug, Error)]
+pub enum RepositoryError {
+    #[error("IO Error: {0}")]
+    Io(std::io::Error),
+
+    #[error("Parsing Error: {0}")]
+    Parsing(ParseError),
+
+    #[error("Editor closed unsuccessfully")]
+    EditorUnsuccessful,
+}
 
 pub struct TaskRepository {
     task_directory: PathBuf,
@@ -38,7 +50,7 @@ impl TaskRepository {
     }
 
     pub fn init(&self) -> Result<(), RepositoryError> {
-        std::fs::create_dir(self.task_directory.clone())?;
+        std::fs::create_dir(self.task_directory.clone()).map_err(RepositoryError::Io)?;
 
         Ok(())
     }
@@ -49,14 +61,14 @@ impl TaskRepository {
     }
 
     fn load_by_path(&self, path: &PathBuf) -> Result<Task, RepositoryError> {
-        let content = fs::read_to_string(path)?;
-        let task = parse_task(&content, path.clone())?;
+        let content = fs::read_to_string(path).map_err(RepositoryError::Io)?;
+        let task = parse_task(&content, path.clone()).map_err(RepositoryError::Parsing)?;
 
         Ok(task)
     }
 
     pub fn load_all(&self) -> Result<Vec<Task>, RepositoryError> {
-        let paths: Vec<PathBuf> = self.list()?;
+        let paths: Vec<PathBuf> = self.list().map_err(RepositoryError::Io)?;
         let tasks: Vec<Task> = paths
             .iter()
             .filter_map(|path| self.load_by_path(path).ok())
@@ -72,16 +84,17 @@ impl TaskRepository {
     }
 
     pub fn save(&self, task: &Task) -> Result<(), RepositoryError> {
-        let serialized = serialize_task(task)?;
+        let serialized = serialize_task(task).map_err(RepositoryError::Parsing)?;
 
-        fs::write(task.path.clone(), serialized)?;
+        fs::write(task.path.clone(), serialized).map_err(RepositoryError::Io)?;
+
         Ok(())
     }
 
     pub fn remove(&self, id: TaskId) -> Result<Task, RepositoryError> {
         let task = self.load(id)?;
 
-        fs::remove_file(task.path.clone())?;
+        fs::remove_file(task.path.clone()).map_err(RepositoryError::Io)?;
         Ok(task)
     }
 
@@ -96,12 +109,13 @@ impl TaskRepository {
 
 fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, RepositoryError> {
     let editor = std::env::var_os("EDITOR").unwrap_or("vi".into());
-    let status = std::process::Command::new(editor).arg(path).status()?;
+    let status = std::process::Command::new(editor)
+        .arg(path)
+        .status()
+        .map_err(RepositoryError::Io)?;
 
     if !status.success() {
-        return Err(Box::new(std::io::Error::other(
-            "Editor exited unsuccessfully",
-        )));
+        return Err(RepositoryError::EditorUnsuccessful);
     }
 
     Ok(status)

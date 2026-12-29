@@ -1,10 +1,12 @@
+use thiserror::Error;
+
 use crate::{
     core::{
         task::Task,
         task_id::TaskId,
         task_metadata::{TaskMetadata, TaskPriority, TaskStatus},
     },
-    storage::task_repository::TaskRepository,
+    storage::task_repository::{RepositoryError, TaskRepository},
 };
 
 pub struct TaskService {
@@ -17,7 +19,17 @@ impl TaskService {
     }
 }
 
-type ServiceError = Box<dyn std::error::Error>;
+impl From<RepositoryError> for ServiceError {
+    fn from(value: RepositoryError) -> Self {
+        ServiceError::Repository(value)
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum ServiceError {
+    #[error("Service Error: {0}")]
+    Repository(RepositoryError),
+}
 
 impl TaskService {
     pub fn init(&self) -> Result<(), ServiceError> {
@@ -61,7 +73,7 @@ impl TaskService {
             );
         }
 
-        result
+        Ok(result?)
     }
 
     pub fn remove(&self, id: TaskId) -> Result<(), ServiceError> {
@@ -94,7 +106,7 @@ impl TaskService {
     }
 
     pub fn edit(&self, id: TaskId) -> Result<(), ServiceError> {
-        self.repository.edit(id)
+        Ok(self.repository.edit(id)?)
     }
 }
 
