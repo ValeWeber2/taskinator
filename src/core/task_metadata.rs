@@ -13,12 +13,12 @@ pub struct TaskMetadata {
 }
 
 impl TaskMetadata {
-    pub fn new(id: TaskId, title: String) -> Self {
+    pub fn new(id: TaskId, title: String, priority: TaskPriority) -> Self {
         Self {
             id,
             title,
             status: TaskStatus::Open,
-            priority: TaskPriority::Medium,
+            priority,
             tags: Vec::new(),
         }
     }
@@ -39,10 +39,17 @@ impl std::fmt::Display for TaskStatus {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+use clap::ValueEnum;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
 pub enum TaskPriority {
+    #[value(alias = "l")]
     Low,
+
+    #[value(alias = "m")]
     Medium,
+
+    #[value(alias = "h")]
     High,
 }
 

@@ -6,7 +6,7 @@ use crate::{
     core::{
         task::{Task, TaskError},
         task_id::TaskId,
-        task_metadata::TaskMetadata,
+        task_metadata::{TaskMetadata, TaskPriority, TaskStatus},
     },
     storage::task_repository::{RepositoryError, TaskRepository},
 };
@@ -37,8 +37,12 @@ impl TaskService {
 
         Ok(())
     }
-    pub fn list(&self) -> Result<Vec<Task>, ServiceError> {
-        let tasks = self.repository.load_all()?;
+    pub fn list(&self, show_closed: bool) -> Result<Vec<Task>, ServiceError> {
+        let mut tasks = self.repository.load_all()?;
+
+        if !show_closed {
+            tasks.retain(|task| task.metadata.status == TaskStatus::Open);
+        }
 
         Ok(tasks)
     }
@@ -49,13 +53,13 @@ impl TaskService {
         Ok(task)
     }
 
-    pub fn add(&self, title: String) -> Result<Task, ServiceError> {
+    pub fn add(&self, title: String, priority: TaskPriority) -> Result<Task, ServiceError> {
         let tasks = self.repository.load_all()?;
 
         let task_id = next_task_id(&tasks);
         let path = self.repository.task_path_from_id(task_id);
 
-        let metadata = TaskMetadata::new(task_id, title);
+        let metadata = TaskMetadata::new(task_id, title, priority);
         let task = Task::generate_new(metadata, path);
 
         self.repository.save(&task)?;
