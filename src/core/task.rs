@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use crate::core::task_metadata::TaskMetadata;
+use thiserror::Error;
+
+use crate::core::task_metadata::{TaskMetadata, TaskStatus};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Task {
@@ -42,4 +44,20 @@ impl Task {
     fn body_from_title(title: &str) -> String {
         format!("# {}\n", title)
     }
+
+    pub fn close(&mut self) -> Result<(), TaskError> {
+        match self.metadata.status {
+            TaskStatus::Open => {
+                self.metadata.status = TaskStatus::Closed;
+                Ok(())
+            }
+            TaskStatus::Closed => Err(TaskError::AlreadyClosed),
+        }
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum TaskError {
+    #[error("Task is already closed.")]
+    AlreadyClosed,
 }

@@ -1,4 +1,7 @@
-use std::{fs, io, path::PathBuf};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 use thiserror::Error;
 
@@ -8,7 +11,7 @@ use crate::{
 };
 
 const DEFAULT_TASK_DIR: &str = ".tasks";
-const DEFAULT_TASK_FILENAME: &str = "Task";
+const DEFAULT_TASK_FILE_NAME: &str = "Task";
 const DEFAULT_TASK_FILE_ENDING: &str = ".md";
 
 #[derive(Debug, Error)]
@@ -44,38 +47,16 @@ impl TaskRepository {
     pub fn task_path_from_id(&self, id: TaskId) -> PathBuf {
         let mut path = self.task_directory.clone();
         path.push(format!(
-            "{DEFAULT_TASK_FILENAME}{:0>2}{DEFAULT_TASK_FILE_ENDING}",
+            "{DEFAULT_TASK_FILE_NAME}{:0>2}{DEFAULT_TASK_FILE_ENDING}",
             id.0
         ));
         path
     }
 
     pub fn init(&self) -> Result<(), RepositoryError> {
-        std::fs::create_dir(self.task_directory.clone()).map_err(RepositoryError::Io)?;
+        std::fs::create_dir(&self.task_directory).map_err(RepositoryError::Io)?;
 
         Ok(())
-    }
-
-    pub fn load(&self, id: TaskId) -> Result<Task, RepositoryError> {
-        let path = self.task_path_from_id(id);
-        self.load_by_path(&path)
-    }
-
-    fn load_by_path(&self, path: &PathBuf) -> Result<Task, RepositoryError> {
-        let content = fs::read_to_string(path).map_err(RepositoryError::Io)?;
-        let task = parse_task(&content, path.clone()).map_err(RepositoryError::Parsing)?;
-
-        Ok(task)
-    }
-
-    pub fn load_all(&self) -> Result<Vec<Task>, RepositoryError> {
-        let paths: Vec<PathBuf> = self.list().map_err(RepositoryError::Io)?;
-        let tasks: Vec<Task> = paths
-            .iter()
-            .filter_map(|path| self.load_by_path(path).ok())
-            .collect();
-
-        Ok(tasks)
     }
 
     fn list(&self) -> std::io::Result<Vec<PathBuf>> {
@@ -84,10 +65,41 @@ impl TaskRepository {
             .collect::<Result<Vec<_>, io::Error>>()
     }
 
+    pub fn load(&self, id: TaskId) -> Result<Task, RepositoryError> {
+        let path = self.task_path_from_id(id);
+        self.load_by_path(&path)
+    }
+
+    fn load_by_path(&self, path: &Path) -> Result<Task, RepositoryError> {
+        let content = fs::read_to_string(path).map_err(RepositoryError::Io)?;
+        let task = parse_task(&content, path.to_path_buf()).map_err(RepositoryError::Parsing)?;
+
+        Ok(task)
+    }
+
+    pub fn load_all(&self) -> Result<Vec<Task>, RepositoryError> {
+        self.list()
+            .map_err(RepositoryError::Io)?
+            .iter()
+            .filter(|path| self.is_task_file(path))
+            .map(|path| self.load_by_path(path))
+            .collect()
+    }
+
+    fn is_task_file(&self, path: &Path) -> bool {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return false;
+        };
+
+        name.strip_prefix(DEFAULT_TASK_FILE_NAME)
+            .and_then(|s| s.strip_suffix(DEFAULT_TASK_FILE_ENDING))
+            .is_some_and(|id| id.parse::<TaskId>().is_ok())
+    }
+
     pub fn save(&self, task: &Task) -> Result<(), RepositoryError> {
         let serialized = serialize_task(task).map_err(RepositoryError::Parsing)?;
 
-        fs::write(task.path.clone(), serialized).map_err(RepositoryError::Io)?;
+        fs::write(&task.path, serialized).map_err(RepositoryError::Io)?;
 
         Ok(())
     }
@@ -95,29 +107,7 @@ impl TaskRepository {
     pub fn remove(&self, id: TaskId) -> Result<Task, RepositoryError> {
         let task = self.load(id)?;
 
-        fs::remove_file(task.path.clone()).map_err(RepositoryError::Io)?;
+        fs::remove_file(&task.path).map_err(RepositoryError::Io)?;
         Ok(task)
     }
-
-    pub fn edit(&self, id: TaskId) -> Result<(), RepositoryError> {
-        let path = self.task_path_from_id(id);
-
-        open_editor(path)?;
-
-        Ok(())
-    }
-}
-
-fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, RepositoryError> {
-    let editor = std::env::var_os("EDITOR").unwrap_or("vi".into());
-    let status = std::process::Command::new(editor)
-        .arg(path)
-        .status()
-        .map_err(RepositoryError::Io)?;
-
-    if !status.success() {
-        return Err(RepositoryError::EditorUnsuccessful);
-    }
-
-    Ok(status)
 }

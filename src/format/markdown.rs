@@ -49,7 +49,8 @@ mod test {
     use crate::{
         core::{
             task::Task,
-            task_metadata::{TaskId, TaskMetadata},
+            task_id::TaskId,
+            task_metadata::{TaskMetadata, TaskPriority, TaskStatus},
         },
         format::markdown::{parse_task, serialize_task},
     };
@@ -59,6 +60,9 @@ mod test {
         let path = PathBuf::from("tasks/Task123.md");
         let metadata = TaskMetadata {
             id: TaskId(123),
+            priority: TaskPriority::Medium,
+            status: TaskStatus::Open,
+            tags: Vec::new(),
             title: String::from("Fix Bugs"),
         };
         let task = Task {

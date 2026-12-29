@@ -1,10 +1,12 @@
+use std::path::PathBuf;
+
 use thiserror::Error;
 
 use crate::{
     core::{
-        task::Task,
+        task::{Task, TaskError},
         task_id::TaskId,
-        task_metadata::{TaskMetadata, TaskStatus},
+        task_metadata::TaskMetadata,
     },
     storage::task_repository::{RepositoryError, TaskRepository},
 };
@@ -20,19 +22,13 @@ impl TaskService {
     }
 }
 
-impl From<RepositoryError> for ServiceError {
-    fn from(value: RepositoryError) -> Self {
-        ServiceError::Repository(value)
-    }
-}
-
 #[derive(Debug, Error)]
 pub enum ServiceError {
-    #[error("Service Error: {0}")]
-    Repository(RepositoryError),
+    #[error(transparent)]
+    Repository(#[from] RepositoryError),
 
-    #[error("Task has already been closed")]
-    TaskAlreadyClosed,
+    #[error(transparent)]
+    Task(#[from] TaskError),
 }
 
 impl TaskService {
@@ -53,10 +49,10 @@ impl TaskService {
         Ok(task)
     }
 
-    pub fn add(&self, title: String) -> Result<(), ServiceError> {
+    pub fn add(&self, title: String) -> Result<Task, ServiceError> {
         let tasks = self.repository.load_all()?;
 
-        let task_id = TaskId(tasks.len() as u64);
+        let task_id = next_task_id(&tasks);
         let path = self.repository.task_path_from_id(task_id);
 
         let metadata = TaskMetadata::new(task_id, title);
@@ -64,7 +60,7 @@ impl TaskService {
 
         self.repository.save(&task)?;
 
-        Ok(())
+        Ok(task)
     }
 
     pub fn remove(&self, id: TaskId) -> Result<Task, ServiceError> {
@@ -75,20 +71,41 @@ impl TaskService {
 
     pub fn close(&self, id: TaskId) -> Result<(), ServiceError> {
         let mut task = self.repository.load(id)?;
+        task.close()?;
 
-        match task.metadata.status {
-            TaskStatus::Open => {
-                task.metadata.status = TaskStatus::Closed;
-                self.repository.save(&task)?;
-                Ok(())
-            }
-            TaskStatus::Closed => Err(ServiceError::TaskAlreadyClosed),
-        }
-    }
-
-    pub fn edit(&self, id: TaskId) -> Result<(), ServiceError> {
-        self.repository.edit(id)?;
+        self.repository.save(&task)?;
 
         Ok(())
     }
+
+    pub fn edit(&self, id: TaskId) -> Result<(), ServiceError> {
+        let path = self.repository.task_path_from_id(id);
+        open_editor(path)?;
+
+        Ok(())
+    }
+}
+
+fn next_task_id(tasks: &[Task]) -> TaskId {
+    let next_id = tasks
+        .iter()
+        .map(|task| task.metadata.id.0)
+        .max()
+        .map_or(0, |id| id + 1);
+
+    TaskId(next_id)
+}
+
+fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, RepositoryError> {
+    let editor = std::env::var_os("EDITOR").unwrap_or("vi".into());
+    let status = std::process::Command::new(editor)
+        .arg(path)
+        .status()
+        .map_err(RepositoryError::Io)?;
+
+    if !status.success() {
+        return Err(RepositoryError::EditorUnsuccessful);
+    }
+
+    Ok(status)
 }
