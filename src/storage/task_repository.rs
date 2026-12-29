@@ -84,4 +84,25 @@ impl TaskRepository {
         fs::remove_file(task.path.clone())?;
         Ok(task)
     }
+
+    pub fn edit(&self, id: TaskId) -> Result<(), RepositoryError> {
+        let path = self.task_path_from_id(id);
+
+        open_editor(path)?;
+
+        Ok(())
+    }
+}
+
+fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, RepositoryError> {
+    let editor = std::env::var_os("EDITOR").unwrap_or("vi".into());
+    let status = std::process::Command::new(editor).arg(path).status()?;
+
+    if !status.success() {
+        return Err(Box::new(std::io::Error::other(
+            "Editor exited unsuccessfully",
+        )));
+    }
+
+    Ok(status)
 }

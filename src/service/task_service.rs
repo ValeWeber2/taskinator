@@ -1,7 +1,10 @@
 use crate::{
     core::{
-        task::Task, task_id::TaskId, task_metadata::{TaskMetadata, TaskPriority, TaskStatus},
-    }, storage::task_repository::TaskRepository,
+        task::Task,
+        task_id::TaskId,
+        task_metadata::{TaskMetadata, TaskPriority, TaskStatus},
+    },
+    storage::task_repository::TaskRepository,
 };
 
 pub struct TaskService {
@@ -88,6 +91,10 @@ impl TaskService {
         }
 
         Ok(())
+    }
+
+    pub fn edit(&self, id: TaskId) -> Result<(), ServiceError> {
+        self.repository.edit(id)
     }
 }
 

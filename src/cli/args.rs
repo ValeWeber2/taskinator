@@ -37,7 +37,10 @@ pub enum Command {
     },
     Close {
         id: TaskId,
-    }
+    },
+    Edit {
+        id: TaskId,
+    },
 }
 
 impl Cli {
@@ -56,6 +59,7 @@ impl Cli {
             Command::Add { ref title } => task_service.add(title.clone())?,
             Command::Remove { id } => task_service.remove(id)?,
             Command::Close { id } => task_service.close(id)?,
+            Command::Edit { id } => task_service.edit(id)?,
         }
 
         Ok(())
