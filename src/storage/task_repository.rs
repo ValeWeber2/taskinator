@@ -23,6 +23,7 @@ pub enum RepositoryError {
     EditorUnsuccessful,
 }
 
+/// Owns persistence: reading, writing, deleting.
 pub struct TaskRepository {
     task_directory: PathBuf,
 }
