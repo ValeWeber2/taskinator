@@ -11,37 +11,50 @@ use crate::{
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// List all tasks
+    /// Initialize task repository
     Init,
 
+    /// List all tasks
     #[command(visible_alias = "ls")]
     List {
+        /// Un-hide closed tasks
         #[arg(short, long)]
         closed: bool,
     },
 
+    /// Display task of the given id
     Show {
+        /// Id of the requested task
         id: TaskId,
     },
 
+    /// Add a new task to the repository
     Add {
+        /// Title of the new task
         title: String,
 
+        /// Priority of the new task
         #[arg(short, long, value_enum, default_value = "medium")]
         priority: TaskPriority,
     },
 
+    /// Remove task from the repository
     #[command(visible_alias = "rm")]
     Remove {
+        /// Id of the requested task
         id: TaskId,
     },
 
+    /// Set a tasks status to closed
     Close {
+        /// Id of the requested task
         id: TaskId,
     },
 
+    /// Edit a task in the system's `$EDITOR`
     #[command(visible_alias = "e")]
     Edit {
+        /// Id of the requested task
         id: TaskId,
     },
 }
