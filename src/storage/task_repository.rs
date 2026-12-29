@@ -1,5 +1,5 @@
 use std::{
-    fs, io,
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -17,13 +17,13 @@ const DEFAULT_TASK_FILE_ENDING: &str = ".md";
 #[derive(Debug, Error)]
 pub enum RepositoryError {
     #[error("IO Error: {0}")]
-    Io(std::io::Error),
+    Io(#[from] std::io::Error),
 
     #[error("Parsing Error: {0}")]
-    Parsing(ParseError),
+    Parsing(#[from] ParseError),
 
-    #[error("Editor closed unsuccessfully")]
-    EditorUnsuccessful,
+    #[error("The Taskinator Repository was not initialized, please run `taskinator init`")]
+    NotInitialized,
 }
 
 /// Owns persistence: reading, writing, deleting.
@@ -54,15 +54,27 @@ impl TaskRepository {
     }
 
     pub fn init(&self) -> Result<(), RepositoryError> {
-        std::fs::create_dir(&self.task_directory).map_err(RepositoryError::Io)?;
+        fs::create_dir(&self.task_directory).map_err(RepositoryError::Io)?;
 
         Ok(())
     }
 
-    fn list(&self) -> std::io::Result<Vec<PathBuf>> {
+    fn init_check(&self) -> Result<(), RepositoryError> {
+        if !&self.task_directory.exists() {
+            return Err(RepositoryError::NotInitialized);
+        }
+        Ok(())
+    }
+
+    fn list(&self) -> Result<Vec<PathBuf>, RepositoryError> {
+        self.init_check()?;
+
         fs::read_dir(&self.task_directory)?
-            .map(|result| result.map(|entry| entry.path()))
-            .collect::<Result<Vec<_>, io::Error>>()
+            .map(|result| match result {
+                Ok(entry) => Ok(entry.path()),
+                Err(error) => Err(RepositoryError::Io(error)),
+            })
+            .collect::<Result<Vec<_>, RepositoryError>>()
     }
 
     pub fn load(&self, id: TaskId) -> Result<Task, RepositoryError> {
@@ -71,6 +83,8 @@ impl TaskRepository {
     }
 
     fn load_by_path(&self, path: &Path) -> Result<Task, RepositoryError> {
+        self.init_check()?;
+
         let content = fs::read_to_string(path).map_err(RepositoryError::Io)?;
         let task = parse_task(&content, path.to_path_buf()).map_err(RepositoryError::Parsing)?;
 
@@ -78,8 +92,7 @@ impl TaskRepository {
     }
 
     pub fn load_all(&self) -> Result<Vec<Task>, RepositoryError> {
-        self.list()
-            .map_err(RepositoryError::Io)?
+        self.list()?
             .iter()
             .filter(|path| self.is_task_file(path))
             .map(|path| self.load_by_path(path))
@@ -97,6 +110,8 @@ impl TaskRepository {
     }
 
     pub fn save(&self, task: &Task) -> Result<(), RepositoryError> {
+        self.init_check()?;
+
         let serialized = serialize_task(task).map_err(RepositoryError::Parsing)?;
 
         fs::write(&task.path, serialized).map_err(RepositoryError::Io)?;
@@ -105,6 +120,8 @@ impl TaskRepository {
     }
 
     pub fn remove(&self, id: TaskId) -> Result<Task, RepositoryError> {
+        self.init_check()?;
+
         let task = self.load(id)?;
 
         fs::remove_file(&task.path).map_err(RepositoryError::Io)?;

@@ -64,7 +64,6 @@ fn task_list_footer() -> String {
     format!("{}\n", divider)
 }
 
-
 fn format_task_list_entry(task: &Task) -> String {
     let priority_color = task.metadata.priority.color();
     let status_color = task.metadata.status.color();

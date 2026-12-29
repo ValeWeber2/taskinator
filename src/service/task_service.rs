@@ -29,6 +29,9 @@ pub enum ServiceError {
 
     #[error(transparent)]
     Task(#[from] TaskError),
+
+    #[error("Editing the file was unsuccessful.")]
+    EditorUnsuccessful,
 }
 
 impl TaskService {
@@ -100,7 +103,7 @@ fn next_task_id(tasks: &[Task]) -> TaskId {
     TaskId(next_id)
 }
 
-fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, RepositoryError> {
+fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, ServiceError> {
     let editor = std::env::var_os("EDITOR").unwrap_or("vi".into());
     let status = std::process::Command::new(editor)
         .arg(path)
@@ -108,7 +111,7 @@ fn open_editor(path: PathBuf) -> Result<std::process::ExitStatus, RepositoryErro
         .map_err(RepositoryError::Io)?;
 
     if !status.success() {
-        return Err(RepositoryError::EditorUnsuccessful);
+        return Err(ServiceError::EditorUnsuccessful);
     }
 
     Ok(status)
