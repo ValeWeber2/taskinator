@@ -51,17 +51,20 @@ impl Cli {
         match self.command {
             Command::Init => {
                 service.init()?;
+
                 println!("Taskinator repository initalized successfully.");
             }
 
             Command::List { closed } => {
                 let mut tasks = service.list(closed)?;
                 tasks.sort();
+
                 println!("{}", display::format_task_list(&tasks));
             }
 
             Command::Show { id } => {
                 let task = service.show(id)?;
+
                 println!("{}", display::format_task(&task));
             }
 
@@ -70,23 +73,28 @@ impl Cli {
                 priority,
             } => {
                 let task = service.add(title.clone(), priority)?;
+
                 println!("{}", display::format_task_list(&[task]));
             }
 
             Command::Remove { id } => {
                 let removed_task = service.remove(id)?;
-                println!(
-                    "Removed task {} (id: {})",
-                    removed_task.metadata.title, removed_task.metadata.id
-                );
+
+                println!("Task removed successfully\n");
+                println!("{}", display::format_task_list(&[removed_task]));
             }
             Command::Close { id } => {
                 service.close(id)?;
-                println!("Closed Task #{}", id);
+                let task = service.show(id)?;
+
+                println!("{}", display::format_task_list(&[task]));
             }
             Command::Edit { id } => {
                 service.edit(id)?;
-                println!("Task with id {} edited successfully", id);
+                let task = service.show(id)?;
+
+                println!("Task with id {} edited successfully\n", id);
+                println!("{}", display::format_task_list(&[task]));
             }
         };
 

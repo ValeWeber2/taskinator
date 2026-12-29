@@ -20,7 +20,7 @@ pub fn cli_args() -> Cli {
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
 pub struct Cli {
-    #[arg(short, long, default_value_t = true)]
+    #[arg(short, long)]
     pub debug: bool,
 
     #[command(subcommand)]

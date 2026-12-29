@@ -14,23 +14,19 @@ const MAX_WIDTH_TITLE: usize = 50;
 
 pub fn format_task(task: &Task) -> String {
     let mut output = String::new();
-    let divider = "─".repeat(50);
 
     write!(
         output,
-        "{BOLD}{PEACH}#{id} - {title}{RESET}\n\
-            {divider}\n\
-            Priority  {priority_color}{priority}{RESET}\n\
-            Status    {status_color}{status}{RESET}\n\
-            Path      {TEXT_DIM}{path}{RESET}\n\
-            {divider}\n\n\
+        "{overview_header}\n\
+            {task_overview}\n\
+            {overview_footer}\n\
+            {BOLD}{PEACH}{title}{RESET}\n    \
+            Path:  {TEXT_DIM}{path}{RESET}\n\n\
             {body}\n",
-        id = task.metadata.id,
+        overview_header = task_list_header(),
+        overview_footer = task_list_footer(),
+        task_overview = format_task_list_entry(task),
         title = task.metadata.title,
-        priority_color = task.metadata.priority.color(),
-        priority = task.metadata.priority,
-        status_color = task.metadata.status.color(),
-        status = task.metadata.status,
         path = task.path.display(),
         body = task.body.trim(),
     )
@@ -41,22 +37,33 @@ pub fn format_task(task: &Task) -> String {
 
 pub fn format_task_list(tasks: &[Task]) -> String {
     let mut output = String::new();
-    let divider = "─".repeat(78);
 
-    writeln!(
-        output,
-        "{BOLD}{:>WIDTH_ID$}  {:^WIDTH_PRIORITY$}  {:<WIDTH_STATUS$}  Title{RESET}",
-        "ID", "Priority", "Status"
-    )
-    .unwrap();
-    writeln!(output, "{}", divider).unwrap();
+    writeln!(output, "{}", task_list_header()).unwrap();
 
     for task in tasks {
         writeln!(output, "{}", format_task_list_entry(task)).unwrap();
     }
 
+    writeln!(output, "{}", task_list_footer()).unwrap();
+
     output
 }
+
+fn task_list_header() -> String {
+    let divider = "─".repeat(78);
+
+    format!(
+        "{BOLD}{:>WIDTH_ID$}  {:^WIDTH_PRIORITY$}  {:<WIDTH_STATUS$}  Title{RESET}\n{}",
+        "ID", "Priority", "Status", divider
+    )
+}
+
+fn task_list_footer() -> String {
+    let divider = "─".repeat(78);
+
+    format!("{}\n", divider)
+}
+
 
 fn format_task_list_entry(task: &Task) -> String {
     let priority_color = task.metadata.priority.color();
