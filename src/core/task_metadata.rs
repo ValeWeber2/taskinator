@@ -8,7 +8,7 @@ pub struct TaskMetadata {
     pub title: String,
     pub status: TaskStatus,
     pub priority: TaskPriority,
-    // pub tags: Vec<String>,
+    pub tags: Vec<String>,
     // pub reference: PathBuf,
 }
 
@@ -19,6 +19,7 @@ impl TaskMetadata {
             title,
             status: TaskStatus::Open,
             priority: TaskPriority::Medium,
+            tags: Vec::new(),
         }
     }
 }
