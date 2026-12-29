@@ -143,9 +143,9 @@ fn print_tasks(mut tasks: Vec<Task>) {
 
     for task in tasks {
         let priority_color = match task.metadata.priority {
-            TaskPriority::Low => "\x1b[38;2;243;139;168m",
+            TaskPriority::Low => "\x1b[38;2;166;227;161m",
             TaskPriority::Medium => "\x1b[38;2;250;179;135m",
-            TaskPriority::High => "\x1b[38;2;166;227;161m",
+            TaskPriority::High => "\x1b[38;2;243;139;168m",
         };
 
         println!(
