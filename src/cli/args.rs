@@ -24,14 +24,15 @@ pub struct Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// List all tasks
+    Init,
     List,
+    Show {
+        id: TaskId,
+    },
     Add {
         title: String,
     },
     Remove {
-        id: TaskId,
-    },
-    Show {
         id: TaskId,
     },
     Close {
@@ -49,6 +50,7 @@ impl Cli {
     }
     pub fn run_subcommand(&self, task_service: TaskService) -> Result<(), CliError> {
         match self.command {
+            Command::Init => task_service.init()?,
             Command::List => task_service.list()?,
             Command::Show { id } => task_service.show(id)?,
             Command::Add { ref title } => task_service.add(title.clone())?,

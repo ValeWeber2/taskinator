@@ -5,7 +5,7 @@ use crate::{
     format::markdown::{parse_task, serialize_task},
 };
 
-const DEFAULT_TASK_DIR: &str = "tasks";
+const DEFAULT_TASK_DIR: &str = ".tasks";
 const DEFAULT_TASK_FILENAME: &str = "Task";
 const DEFAULT_TASK_FILE_ENDING: &str = ".md";
 
@@ -35,6 +35,12 @@ impl TaskRepository {
             id.0
         ));
         path
+    }
+
+    pub fn init(&self) -> Result<(), RepositoryError> {
+        std::fs::create_dir(self.task_directory.clone())?;
+
+        Ok(())
     }
 
     pub fn load(&self, id: TaskId) -> Result<Task, RepositoryError> {

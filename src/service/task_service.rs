@@ -17,6 +17,12 @@ impl TaskService {
 type ServiceError = Box<dyn std::error::Error>;
 
 impl TaskService {
+    pub fn init(&self) -> Result<(), ServiceError> {
+        self.repository.init()?;
+        println!("Successfully set up Taskinator");
+
+        Ok(())
+    }
     pub fn list(&self) -> Result<(), ServiceError> {
         let tasks = self.repository.load_all()?;
 
