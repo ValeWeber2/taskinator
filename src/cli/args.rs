@@ -16,7 +16,7 @@ pub fn cli_args() -> Cli {
     Cli::parse()
 }
 
-/// Owns command dispatch, user interactions and output
+/// A simple task-tracking CLI that writes tasks as Markdown files into your repository.
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
 pub struct Cli {

@@ -21,13 +21,15 @@ pub fn format_task(task: &Task) -> String {
             {task_overview}\n\
             {overview_footer}\n\
             {BOLD}{PEACH}{title}{RESET}\n    \
-            Path:  {TEXT_DIM}{path}{RESET}\n\n\
+            Path:  {TEXT_DIM}{path}{RESET}\n    \
+            Tags:  {TEXT_DIM}{tags}{RESET}\n\n\
             {body}\n",
         overview_header = task_list_header(),
         overview_footer = task_list_footer(),
         task_overview = format_task_list_entry(task),
         title = task.metadata.title,
         path = task.path.display(),
+        tags = task.metadata.tags.join(", "),
         body = task.body.trim(),
     )
     .unwrap();
