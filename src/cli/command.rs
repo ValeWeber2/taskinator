@@ -34,6 +34,9 @@ pub enum Command {
         /// Priority of the new task
         #[arg(short, long, value_enum, default_value = "medium")]
         priority: TaskPriority,
+
+        #[arg(short, long)]
+        edit: bool,
     },
 
     /// Remove task from the repository
@@ -94,10 +97,17 @@ impl Cli {
             Command::Add {
                 ref title,
                 priority,
+                edit,
             } => {
-                let task = service.add(title.clone(), priority)?;
+                let mut task = service.add(title.clone(), priority)?;
+
+                if edit {
+                    service.edit(task.metadata.id)?;
+                    task = service.show(task.metadata.id)?;
+                }
 
                 println!("{}", display::format_task_list(&[task]));
+
             }
             Command::Remove { id } => {
                 let removed_task = service.remove(id)?;
