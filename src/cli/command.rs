@@ -4,9 +4,7 @@ use crate::{
     cli::{
         args::{Cli, CliError},
         display,
-    },
-    core::{task_id::TaskId, task_metadata::TaskPriority},
-    service::task_service::TaskService,
+    }, core::{task_id::TaskId, task_metadata::{TaskPriority, TaskStatus}}, service::task_service::TaskService,
 };
 
 #[derive(Debug, Subcommand)]
@@ -17,9 +15,9 @@ pub enum Command {
     /// List all tasks
     #[command(visible_alias = "ls")]
     List {
-        /// Un-hide closed tasks
+        /// Also show hidden tasks (e.g. closed ones)
         #[arg(short, long)]
-        closed: bool,
+        all: bool,
     },
 
     /// Display task of the given id
@@ -45,10 +43,22 @@ pub enum Command {
         id: TaskId,
     },
 
-    /// Set a tasks status to closed
-    Close {
+    /// Set a tasks status to (open|closed)
+    #[command(flatten)]
+    SetStatus(SetStatus),
+
+    /// Set the priority of a task to (low|medium|high)
+    SetPriority {
         /// Id of the requested task
         id: TaskId,
+        /// New priority
+        priority: TaskPriority,
+    },
+
+    /// Set or unset a tag from a task.
+    Tags {
+        #[command(subcommand)]
+        command: TagCommand,
     },
 
     /// Edit a task in the system's `$EDITOR`
@@ -68,8 +78,8 @@ impl Cli {
                 println!("Taskinator repository initalized successfully.");
             }
 
-            Command::List { closed } => {
-                let mut tasks = service.list(closed)?;
+            Command::List { all } => {
+                let mut tasks = service.list(all)?;
                 tasks.sort();
 
                 println!("{}", display::format_task_list(&tasks));
@@ -89,19 +99,50 @@ impl Cli {
 
                 println!("{}", display::format_task_list(&[task]));
             }
-
             Command::Remove { id } => {
                 let removed_task = service.remove(id)?;
 
                 println!("Task removed successfully\n");
                 println!("{}", display::format_task_list(&[removed_task]));
             }
-            Command::Close { id } => {
-                service.close(id)?;
-                let task = service.show(id)?;
 
+            Command::SetStatus(set_status) => {
+                let (id, new_status) = match set_status {
+                    SetStatus::Open { id } => (id, TaskStatus::Open),
+                    SetStatus::Close { id } => (id, TaskStatus::Closed),
+                };
+                service.set_status(id, new_status)?;
+
+                let task = service.show(id)?;
                 println!("{}", display::format_task_list(&[task]));
             }
+            Command::SetPriority { id, priority } => {
+                service.set_priority(id, priority)?;
+
+                let task = service.show(id)?;
+                println!("{}", display::format_task_list(&[task]));
+            }
+            Command::Tags { ref command } => {
+                match command {
+                    TagCommand::List { id } => {
+                        let task = service.show(*id)?;
+                        println!("{}", display::format_tags(&task));
+                    }
+                    TagCommand::Add { id, tag } => {
+                        service.tag_add(*id, tag.clone())?;
+
+                        let task = service.show(*id)?;
+                        println!("{}", display::format_tags(&task));
+                    }
+                    TagCommand::Remove { id, tag } => {
+                        service.tag_remove(*id, tag.clone())?;
+
+                        let task = service.show(*id)?;
+                        println!("{}", display::format_tags(&task));
+                    }
+                }
+            }
+
             Command::Edit { id } => {
                 service.edit(id)?;
                 let task = service.show(id)?;
@@ -113,4 +154,45 @@ impl Cli {
 
         Ok(())
     }
+}
+
+#[derive(Debug, Clone, Copy, Subcommand)]
+pub enum SetStatus {
+    /// Set the status of a task to open
+    Open {
+        /// Id of the requested task
+        id: TaskId,
+    },
+    /// Set the status of a task to closed
+    Close {
+        /// Id of the requested task
+        id: TaskId,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum TagCommand {
+    #[command(alias = "ls")]
+    List {
+        /// Id of the requested task
+        id: TaskId,
+    },
+
+    #[command(alias = "a")]
+    Add {
+        /// Id of the requested task
+        id: TaskId,
+
+        /// Tag to add to task
+        tag: String
+    },
+
+    #[command(alias = "rm")]
+    Remove {
+        /// Id of the requested task
+        id: TaskId,
+        
+        /// Tag to remove from task
+        tag: String
+    },
 }

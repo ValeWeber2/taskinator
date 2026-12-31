@@ -43,13 +43,13 @@ use clap::ValueEnum;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ValueEnum)]
 pub enum TaskPriority {
-    #[value(alias = "l")]
+    #[value(aliases = ["l", "3"])]
     Low,
 
-    #[value(alias = "m")]
+    #[value(aliases = ["m", "2"])]
     Medium,
 
-    #[value(alias = "h")]
+    #[value(aliases = ["h", "1"])]
     High,
 }
 

@@ -40,10 +40,10 @@ impl TaskService {
 
         Ok(())
     }
-    pub fn list(&self, show_closed: bool) -> Result<Vec<Task>, ServiceError> {
+    pub fn list(&self, show_hidden: bool) -> Result<Vec<Task>, ServiceError> {
         let mut tasks = self.repository.load_all()?;
 
-        if !show_closed {
+        if !show_hidden {
             tasks.retain(|task| task.metadata.status == TaskStatus::Open);
         }
 
@@ -76,9 +76,36 @@ impl TaskService {
         Ok(task)
     }
 
-    pub fn close(&self, id: TaskId) -> Result<(), ServiceError> {
+    pub fn set_status(&self, id: TaskId, status: TaskStatus) -> Result<(), ServiceError> {
         let mut task = self.repository.load(id)?;
-        task.close()?;
+        task.set_status(status)?;
+
+        self.repository.save(&task)?;
+
+        Ok(())
+    }
+
+    pub fn set_priority(&self, id: TaskId, priority: TaskPriority) -> Result<(), ServiceError> {
+        let mut task = self.repository.load(id)?;
+        task.set_priority(priority)?;
+
+        self.repository.save(&task)?;
+
+        Ok(())
+    }
+
+    pub fn tag_add(&self, id: TaskId, tag: String) -> Result<(), ServiceError> {
+        let mut task = self.repository.load(id)?;
+        task.tag_add(tag)?;
+
+        self.repository.save(&task)?;
+
+        Ok(())
+    }
+
+    pub fn tag_remove(&self, id: TaskId, tag: String) -> Result<(), ServiceError> {
+        let mut task = self.repository.load(id)?;
+        task.tag_remove(tag)?;
 
         self.repository.save(&task)?;
 

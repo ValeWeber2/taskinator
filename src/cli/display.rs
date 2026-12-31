@@ -37,7 +37,7 @@ pub fn format_task(task: &Task) -> String {
             task_overview = format_task_list_entry(task, use_color),
             title = task.metadata.title,
             path = task.path.display(),
-            tags = task.metadata.tags.join(", "),
+            tags = format_tags(task),
             body = task.body.trim(),
         )
             .unwrap();
@@ -123,6 +123,10 @@ fn format_task_list_entry(task: &Task, use_color: bool) -> String {
             task.metadata.title,
         )
     }
+}
+
+pub fn format_tags(task: &Task) -> String {
+    format!("{}", task.metadata.tags.join(", "))
 }
 
 trait AnsiColor {
